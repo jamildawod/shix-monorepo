@@ -1,0 +1,25 @@
+{
+  "platform-version": "3.0",
+  "modules": {
+    "service_ticket": {
+      "location": {
+        "ticket_sidebar": {
+          "url": "app/views/ticket_sidebar.html",
+          "icon": "assets/logo.png"
+        }
+      }
+    },
+    "common": {
+      "location": {
+        "full_page_app": {
+          "url": "app/views/global.html",
+          "icon": "assets/logo.png"
+        }
+      }
+    }
+  },
+  "engines": {
+    "node": "18.20.8",
+    "fdk": "9.8.2"
+  }
+}

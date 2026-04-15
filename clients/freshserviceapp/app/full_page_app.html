@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shix Global</title>
+  <style>
+    * { box-sizing: border-box; }
+    body          { font-family: sans-serif; font-size: 14px; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+    /* Historik-sidebar */
+    #sidebar      { width: 260px; border-right: 1px solid #ddd; display: flex; flex-direction: column; }
+    #search-wrap  { padding: 8px; border-bottom: 1px solid #eee; }
+    #search-wrap input { width: 100%; padding: 4px 6px; font-size: 13px; }
+    #history-list { flex: 1; overflow-y: auto; }
+    .h-row        { padding: 8px 10px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+    .h-row:hover  { background: #f5f5f5; }
+    .h-title      { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+    .h-meta       { font-size: 11px; color: #999; margin-top: 2px; }
+    #history-err  { font-size: 12px; color: #c00; padding: 6px 10px; display: none; }
+    #sidebar-foot { padding: 8px; border-top: 1px solid #eee; }
+    #btn-more     { width: 100%; padding: 4px; font-size: 13px; cursor: pointer; display: none; }
+
+    /* Chattyta */
+    #main-panel   { flex: 1; display: flex; flex-direction: column; padding: 16px; overflow-y: auto; }
+    #health       { color: #666; font-size: 12px; margin-bottom: 6px; }
+    #ctx-notice   { color: #888; font-size: 12px; margin-bottom: 10px; }
+    textarea      { width: 100%; resize: vertical; }
+    #btn-row      { display: flex; gap: 8px; margin-top: 8px; }
+    #error-msg    { color: #c00; margin-top: 10px; font-size: 13px; }
+    #result       { margin-top: 16px; }
+    #result h4    { margin: 10px 0 4px; }
+    #result ul    { margin: 4px 0 10px 18px; padding: 0; }
+    #result li    { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Historik-sidebar -->
+  <div id="sidebar">
+    <div id="search-wrap">
+      <input id="search-input" type="text" placeholder="Sök i historik...">
+    </div>
+    <div id="history-list"></div>
+    <div id="history-err"></div>
+    <div id="sidebar-foot">
+      <button id="btn-more">Visa fler</button>
+    </div>
+  </div>
+
+  <!-- Chattyta -->
+  <div id="main-panel">
+    <p id="health">Kontrollerar backend...</p>
+    <p id="ctx-notice"></p>
+
+    <textarea id="question" rows="5" placeholder="Skriv din fråga..."></textarea>
+    <div id="btn-row">
+      <button id="btn-send">Skicka</button>
+      <button id="btn-new">Ny chatt</button>
+    </div>
+
+    <div id="error-msg" style="display:none">
+      <span id="error-text"></span>
+      &nbsp;<button id="btn-retry">Försök igen</button>
+    </div>
+
+    <div id="result" style="display:none">
+      <h4>Svar</h4>
+      <p id="result-answer"></p>
+
+      <div id="sources-wrap" style="display:none">
+        <h4>Källor</h4>
+        <ul id="result-sources"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://static.freshdev.io/fdk/2.0/assets/fresh_client.js"></script>
+  <script src="./scripts/api.js"></script>
+  <script>
+    var shixClient    = null;
+    var ticketContext = null;
+    var currentUserId = 'anonymous';
+    var historyOffset = 0;
+    var HISTORY_LIMIT = 10;
+    var historyTotal  = 0;
+    var searchTimer   = null;
+
+    function showError(msg) {
+      document.getElementById('error-text').textContent = msg;
+      document.getElementById('error-msg').style.display = 'block';
+    }
+
+    function clearError() {
+      document.getElementById('error-msg').style.display = 'none';
+    }
+
+    function showHistoryErr(msg) {
+      var el = document.getElementById('history-err');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function clearHistoryErr() {
+      document.getElementById('history-err').style.display = 'none';
+    }
+
+    function formatDate(iso) {
+      if (!iso) { return ''; }
+      try {
+        var d = new Date(iso);
+        return d.toLocaleDateString('sv-SE') + ' ' +
+               d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return ''; }
+    }
+
+    function clearChat() {
+      document.getElementById('question').value = '';
+      document.getElementById('result').style.display = 'none';
+      clearError();
+    }
+
+    function renderResult(data) {
+      clearError();
+
+      document.getElementById('result-answer').textContent =
+        data.answer_text || '(inget svar)';
+
+      var list = document.getElementById('result-sources');
+      list.innerHTML = '';
+      var sources = (data.kb_sources || []).slice(0, 5);
+      if (sources.length === 0) {
+        document.getElementById('sources-wrap').style.display = 'none';
+      } else {
+        document.getElementById('sources-wrap').style.display = 'block';
+        sources.forEach(function (s) {
+          var li = document.createElement('li');
+          li.textContent = s.title || s.url || '(källa)';
+          list.appendChild(li);
+        });
+      }
+
+      document.getElementById('result').style.display = 'block';
+    }
+
+    function runAnalysis() {
+      var question = document.getElementById('question').value.trim();
+      if (!question) {
+        showError('Skriv en fråga innan du skickar.');
+        return;
+      }
+      clearError();
+      document.getElementById('result').style.display = 'none';
+      document.getElementById('btn-send').disabled = true;
+      document.getElementById('btn-send').textContent = 'Skickar...';
+
+      var payload = {
+        surface:     'full_page_app',
+        question:    question,
+        user_id:     currentUserId,
+        source_mode: 'kb_and_tickets'
+      };
+
+      if (ticketContext) {
+        payload.ticket_id          = ticketContext.id;
+        payload.ticket_subject     = ticketContext.subject || null;
+        payload.ticket_description = ticketContext.description_text || ticketContext.description || null;
+        payload.user_email         = (ticketContext.requester || {}).email || null;
+        payload.requester_id       = (ticketContext.requester || {}).id   || null;
+      }
+
+      ShixAPI.askChat(shixClient, payload)
+        .then(function (data) {
+          renderResult(data);
+          loadHistory(0, true);
+        })
+        .catch(function (err) { showError(err.message); })
+        .finally(function () {
+          document.getElementById('btn-send').disabled = false;
+          document.getElementById('btn-send').textContent = 'Skicka';
+        });
+    }
+
+    function loadHistory(offset, replace) {
+      clearHistoryErr();
+      var q = document.getElementById('search-input').value.trim() || null;
+      ShixAPI.getHistory(shixClient, {
+        user_id: currentUserId,
+        offset:  offset,
+        limit:   HISTORY_LIMIT,
+        q:       q
+      }).then(function (data) {
+        historyTotal  = data.total || 0;
+        historyOffset = offset;
+        renderRows(data.items || [], replace);
+      }).catch(function (err) {
+        showHistoryErr('Historik: ' + err.message);
+      });
+    }
+
+    function renderRows(items, replace) {
+      var list = document.getElementById('history-list');
+      if (replace) { list.innerHTML = ''; }
+
+      items.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'h-row';
+
+        var title = document.createElement('div');
+        title.className = 'h-title';
+        title.textContent = item.title || item.preview || 'Chatt';
+
+        var meta = document.createElement('div');
+        meta.className = 'h-meta';
+        var parts = [];
+        if (item.ticket_id) { parts.push('Ticket #' + item.ticket_id); }
+        parts.push(formatDate(item.updated_at || item.created_at));
+        meta.textContent = parts.join(' · ');
+
+        row.appendChild(title);
+        row.appendChild(meta);
+        row.addEventListener('click', function () { openItem(item.chat_id); });
+        list.appendChild(row);
+      });
+
+      var nextOffset = historyOffset + items.length;
+      var btn = document.getElementById('btn-more');
+      if (nextOffset < historyTotal) {
+        btn.style.display = 'block';
+        btn._nextOffset   = nextOffset;
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+
+    function openItem(chat_id) {
+      clearError();
+      clearChat();
+      ShixAPI.getHistoryItem(shixClient, chat_id, currentUserId)
+        .then(function (conv) {
+          var messages = conv.messages || [];
+          var lastAssistant = null;
+          for (var i = messages.length - 1; i >= 0; i--) {
+            if (messages[i].role === 'assistant') {
+              lastAssistant = messages[i].content;
+              break;
+            }
+          }
+          if (lastAssistant) {
+            renderResult({ answer_text: lastAssistant, kb_sources: [] });
+          } else {
+            showError('Konversationen verkar tom.');
+          }
+        })
+        .catch(function (err) { showError(err.message); });
+    }
+
+    app.initialized().then(function (client) {
+      shixClient = client;
+
+      ShixAPI.checkHealth(client).then(function (r) {
+        document.getElementById('health').textContent = r.ok
+          ? 'Backend: OK'
+          : 'Backend ej nåbar — ' + r.detail;
+      });
+
+      client.data.get('ticket').then(function (data) {
+        ticketContext = data.ticket;
+        currentUserId = String((ticketContext.requester || {}).id || 'anonymous');
+        document.getElementById('ctx-notice').textContent =
+          'Ticket-kontext: #' + ticketContext.id + ' — ' + (ticketContext.subject || '');
+      }).catch(function () {
+        ticketContext = null;
+        document.getElementById('ctx-notice').textContent =
+          'Ingen ticket-kontext — ställer global fråga.';
+      }).finally(function () {
+        loadHistory(0, true);
+      });
+
+      document.getElementById('btn-send').addEventListener('click', runAnalysis);
+      document.getElementById('btn-retry').addEventListener('click', runAnalysis);
+      document.getElementById('btn-new').addEventListener('click', clearChat);
+
+      document.getElementById('btn-more').addEventListener('click', function () {
+        loadHistory(this._nextOffset || HISTORY_LIMIT, false);
+      });
+
+      document.getElementById('search-input').addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { loadHistory(0, true); }, 400);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>shix — AI-assistent</title>
+  <meta name="description" content="Shix chattassistent för support, kunskap och projekt." />
+  <link rel="icon" type="image/svg+xml" href="/app/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/app/icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/app/icons/favicon-192x192.png" />
+  <link rel="icon" type="image/png" sizes="180x180" href="/app/icons/favicon-180x180.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/app/icons/favicon-180x180.png" />
+  <style>
+    :root {
+      font-family: 'Inter', 'Satoshi', 'Segoe UI', system-ui, sans-serif;
+      color: #f8fafc;
+      background-color: #030711;
+      --bg-page: #030711;
+      --bg-panel: rgba(8, 12, 22, 0.85);
+      --bg-panel-strong: rgba(5, 9, 16, 0.95);
+      --border: rgba(226, 232, 240, 0.18);
+      --text-default: #f8fafc;
+      --text-muted: rgba(248, 250, 252, 0.7);
+      --text-brand: #38bdf8;
+      --accent: #38bdf8;
+      --accent-strong: #60a5fa;
+      --card-bg: rgba(10, 15, 30, 0.75);
+      --shadow-soft: 0 30px 60px rgba(2, 6, 23, 0.45);
+      --radius: 24px;
+      --gap: 1rem;
+    }
+    body[data-theme='light'] {
+      color: #0f172a;
+      background-color: #f8fafc;
+      --bg-page: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-panel-strong: #f3f4f6;
+      --border: rgba(15, 23, 42, 0.1);
+      --text-default: #0f172a;
+      --text-muted: rgba(15, 23, 42, 0.65);
+      --text-brand: #2563eb;
+      --accent: #2563eb;
+      --accent-strong: #1d4ed8;
+      --card-bg: #ffffff;
+      --shadow-soft: 0 20px 40px rgba(15, 23, 42, 0.12);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text-default);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      font-size: 16px;
+    }
+    button,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    .page {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(1.5rem, 3vw, 3rem);
+      background: var(--bg-page);
+    }
+    .page--app {
+      padding: 0;
+      background: none;
+    }
+    .page--landing {
+      background: radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+        radial-gradient(circle at 90% 0%, rgba(148, 163, 184, 0.12), transparent 55%),
+        var(--bg-page);
+    }
+    .landing-surface,
+    .login-card,
+    .loading-card {
+      width: min(1120px, 100%);
+      background: var(--bg-panel-strong);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: clamp(1.25rem, 2vw, 2.5rem);
+      box-shadow: var(--shadow-soft);
+    }
+    .landing-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .landing-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .landing-eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .landing-description,
+    .login-description {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    .landing-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .landing-primary-btn,
+    .landing-ghost-btn,
+    .ghost-btn {
+      border-radius: 999px;
+      padding: 0.9rem 1.6rem;
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+    }
+    .landing-primary-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #fff;
+      box-shadow: 0 12px 25px rgba(56, 189, 248, 0.4);
+    }
+    .landing-ghost-btn,
+    .ghost-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-default);
+    }
+    .landing-highlights {
+      margin-top: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .highlight-card {
+      padding: 1.25rem;
+      border-radius: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+    }
+    .highlight-card h3 {
+      margin-bottom: 0.35rem;
+      font-size: 1.1rem;
+    }
+    .highlight-card p {
+      color: var(--text-muted);
+      line-height: 1.4;
+      font-size: 0.95rem;
+    }
+    .page--auth {
+      background: var(--bg-page);
+    }
+    .login-card {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .login-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .login-status {
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+    }
+    .login-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .login-footnote {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .page--loading {
+      background: var(--bg-page);
+    }
+    .loading-card {
+      text-align: center;
+    }
+    .loading-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+    .loading-description {
+      margin-top: 0.5rem;
+      color: var(--text-muted);
+    }
+    .auth-error {
+      color: #f87171;
+      min-height: 1.2rem;
+      font-size: 0.95rem;
+      display: none;
+    }
+    .app-shell {
+      width: 100%;
+      display: flex;
+      min-height: 100vh;
+      background: radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.18), transparent 42%),
+        radial-gradient(circle at 90% 0%, rgba(148, 163, 184, 0.12), transparent 50%),
+        var(--bg-page);
+    }
+    .sidebar {
+      width: 260px;
+      border-right: 1px solid var(--border);
+      background: var(--bg-panel);
+      padding: 1.75rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: width 150ms ease;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      margin-bottom: 2rem;
+    }
+    .sidebar-brand__logo {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      display: block;
+    }
+    .sidebar-brand__logo--compact {
+      display: none;
+    }
+    .sidebar-brand__title {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+    .sidebar-brand__name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .sidebar-brand__tagline {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .sidebar-nav {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .nav-item {
+      border: 1px solid transparent;
+      border-radius: 16px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      background: rgba(255, 255, 255, 0.02);
+      color: inherit;
+      cursor: pointer;
+      transition: background 150ms ease, border 150ms ease, transform 150ms ease;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+    .nav-item.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--accent);
+    }
+    .nav-icon {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-label {
+      font-weight: 600;
+    }
+    .sidebar-footer {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .footer-link {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      text-align: left;
+      padding: 0.5rem 0.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .footer-link:focus-visible,
+    .nav-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .collapse-button {
+      margin-top: 1rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .collapse-icon {
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .content {
+      flex: 1;
+      padding: 2rem clamp(1.25rem, 2.5vw, 2.5rem);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+      position: relative;
+    }
+    .content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .greeting-eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .greeting-title {
+      font-size: clamp(2.2rem, 3vw, 3rem);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .theme-toggle {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+      padding: 0.55rem 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: inherit;
+    }
+    .logout-button {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+      padding: 0.55rem 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: inherit;
+    }
+    .logout-button[hidden] {
+      display: none;
+    }
+    .tagline {
+      color: var(--text-muted);
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    .auth-gate {
+      margin-bottom: 1.5rem;
+      border-radius: 24px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+    }
+    .auth-gate__inner {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-width: 460px;
+    }
+    .auth-state {
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .auth-form {
+      display: grid;
+      gap: 0.65rem;
+    }
+    .auth-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .auth-form input {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 0.85rem 1rem;
+      background: rgba(255, 255, 255, 0.04);
+      color: inherit;
+      font-size: 1rem;
+    }
+    body[data-theme='light'] .auth-form input {
+      background: rgba(15, 23, 42, 0.04);
+    }
+    .auth-error {
+      min-height: 1.4rem;
+      font-size: 0.9rem;
+      color: #f87171;
+      display: none;
+    }
+    .auth-submit {
+      border-radius: 999px;
+      border: none;
+      padding: 0.9rem 1.5rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+    .auth-submit:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .suggestion-card {
+      padding: 1.25rem;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+    .suggestion-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), transparent 60%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+    .suggestion-card:hover::after {
+      opacity: 1;
+    }
+    .suggestion-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-default);
+    }
+    .suggestion-description {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .suggestion-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .chat-panel {
+      border-radius: 24px;
+      padding: 1.2rem 1.4rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      min-height: 220px;
+      margin-bottom: 0.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-log {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      overflow-y: auto;
+      padding-right: 0.15rem;
+      max-height: min(360px, 45vh);
+    }
+    .chat-log__empty {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .chat-message {
+      position: relative;
+      padding: 0.9rem 1rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      max-width: min(600px, 90%);
+      word-break: break-word;
+    }
+    .chat-message.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(37, 99, 235, 0.45));
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #ecfeff;
+      box-shadow: 0 18px 35px rgba(15, 23, 42, 0.25);
+    }
+    .chat-message.assistant {
+      align-self: flex-start;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    body[data-theme='light'] .chat-message.assistant {
+      background: rgba(15, 23, 42, 0.03);
+      border-color: rgba(15, 23, 42, 0.1);
+      color: #0f172a;
+    }
+    body[data-theme='light'] .chat-message.user {
+      color: #0f172a;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(29, 78, 216, 0.35));
+    }
+    .chat-message.loading::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .chat-message.error {
+      border-color: #f87171;
+      color: #fee2e2;
+    }
+    body[data-theme='light'] .chat-message.error {
+      color: #b91c1c;
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+    @keyframes pulse {
+      0% {
+        opacity: 0.1;
+      }
+      50% {
+        opacity: 0.35;
+      }
+      100% {
+        opacity: 0.1;
+      }
+    }
+    .composer-shell {
+      margin-top: auto;
+      position: sticky;
+      bottom: 1.5rem;
+      border-radius: 24px;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      background: var(--bg-panel-strong);
+      box-shadow: 0 25px 60px rgba(2, 5, 15, 0.45);
+    }
+    .composer-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .chat-input {
+      width: 100%;
+      min-height: 110px;
+      border-radius: 20px;
+      border: 1px solid rgba(248, 250, 252, 0.18);
+      padding: 1rem 1rem;
+      background: rgba(2, 6, 19, 0.8);
+      color: inherit;
+      resize: none;
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+    body[data-theme='light'] .chat-input {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+    .chat-input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .composer-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .composer-tools {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .composer-tool {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .composer-tool:hover {
+      border-color: var(--accent);
+      color: var(--text-default);
+    }
+    .composer-send {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      border: none;
+      border-radius: 999px;
+      padding: 0.9rem 1.8rem;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.35);
+    }
+    @media (max-width: 1024px) {
+      .sidebar {
+        width: 200px;
+      }
+      .content {
+        padding: 1.75rem;
+      }
+    }
+    @media (max-width: 900px) {
+      .app-shell {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .nav-item {
+        flex: 1 1 120px;
+        justify-content: center;
+      }
+      .sidebar-footer {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+      }
+      .collapse-button {
+        border-top: none;
+        margin-top: 0;
+      }
+    }
+    body[data-sidenav-collapsed='true'] .sidebar {
+      width: 90px;
+    }
+    body[data-sidenav-collapsed='true'] .nav-label,
+    body[data-sidenav-collapsed='true'] .sidebar-footer,
+    body[data-sidenav-collapsed='true'] .sidebar-brand__tagline,
+    body[data-sidenav-collapsed='true'] .collapse-button span:not(.collapse-icon) {
+      display: none;
+    }
+    body[data-sidenav-collapsed='true'] .sidebar-brand__name {
+      text-indent: -999px;
+    }
+    body[data-sidenav-collapsed='true'] .sidebar-brand__logo--full {
+      display: none;
+    }
+    body[data-sidenav-collapsed='true'] .sidebar-brand__logo--compact {
+      display: block;
+    }
+    body[data-sidenav-collapsed='true'] .sidebar {
+      align-items: center;
+    }
+    body[data-sidenav-collapsed='true'] .nav-item {
+      justify-content: center;
+      padding-inline: 0.4rem;
+    }
+  </style>
+</head>
+<body data-theme="dark" data-sidenav-collapsed="false">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Huvudmeny">
+      <div class="sidebar-brand">
+        <img src="/app/icons/favicon-192x192.png" alt="shix" class="sidebar-brand__logo sidebar-brand__logo--full" />
+        <img src="/app/icons/favicon-32x32.png" alt="shix" class="sidebar-brand__logo sidebar-brand__logo--compact" />
+        <div class="sidebar-brand__title">
+          <span class="sidebar-brand__name">shix</span>
+          <span class="sidebar-brand__tagline">AI-styrd support</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Sektioner">
+        <button class="nav-item active" data-route="hem" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span class="nav-label">Hem</span>
+        </button>
+        <button class="nav-item" data-route="nya" aria-current="false">
+          <span class="nav-icon" aria-hidden="true">✨</span>
+          <span class="nav-label">Nya chattar</span>
+        </button>
+        <button class="nav-item" data-route="sok" aria-current="false">
+          <span class="nav-icon" aria-hidden="true">🔍</span>
+          <span class="nav-label">Sök</span>
+        </button>
+        <button class="nav-item" data-route="historik" aria-current="false">
+          <span class="nav-icon" aria-hidden="true">🕘</span>
+          <span class="nav-label">Historik</span>
+        </button>
+        <button class="nav-item" data-route="bibliotek" aria-current="false">
+          <span class="nav-icon" aria-hidden="true">📚</span>
+          <span class="nav-label">Bibliotek</span>
+        </button>
+        <button class="nav-item" data-route="gpts" aria-current="false">
+          <span class="nav-icon" aria-hidden="true">🤖</span>
+          <span class="nav-label">GPTs</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="footer-link" type="button">Konto</button>
+        <button class="footer-link" type="button">Inställningar</button>
+      </div>
+      <button class="collapse-button" type="button" data-collapse-toggle aria-pressed="false">
+        <span class="collapse-icon" aria-hidden="true">⇋</span>
+        <span>Minimera</span>
+      </button>
+    </aside>
+    <main class="content" aria-live="polite">
+      <div class="content-header">
+        <div>
+          <p class="greeting-eyebrow">God morgon</p>
+          <h1 class="greeting-title">Vad vill du ha hjälp med idag?</h1>
+          <p class="tagline">shix håller koll på tickets, kunskapsdatabaser och interna rutiner så att du kan svara snabbare.</p>
+        </div>
+        <div class="header-actions">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Byt färgtema">
+            <span aria-hidden="true">🌓</span>
+            <span>Växla tema</span>
+          </button>
+          <button class="logout-button" type="button" id="logout-btn" hidden>
+            <span aria-hidden="true">⤴</span>
+            <span>Logga ut</span>
+          </button>
+        </div>
+      </div>
+      <div class="auth-gate" id="auth-gate" aria-live="polite">
+        <div class="auth-gate__inner">
+          <p class="auth-state" id="auth-state-text">Kontrollerar inloggning…</p>
+          <form class="auth-form" id="auth-form" novalidate>
+            <label for="auth-email">
+              <span>E-post</span>
+              <input type="email" id="auth-email" autocomplete="email" required />
+            </label>
+            <label for="auth-password">
+              <span>Lösenord</span>
+              <input type="password" id="auth-password" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="auth-submit" data-login-btn>Logga in</button>
+          </form>
+          <p class="auth-error" id="auth-error" aria-live="assertive"></p>
+        </div>
+      </div>
+      <section class="suggestion-grid" aria-label="Snabbstartssätt">
+        <article class="suggestion-card">
+          <p class="suggestion-title">Sammanfatta ticket</p>
+          <p class="suggestion-description">Välj en öppen ticket och få en kort sammanfattning med förslag på nästa åtgärd.</p>
+          <span class="suggestion-meta">√ Mall: Ticket Assist</span>
+        </article>
+        <article class="suggestion-card">
+          <p class="suggestion-title">Hämta rutiner</p>
+          <p class="suggestion-description">Sök i biblioteket av policies och instruktioner utan att öppna flera flikar.</p>
+          <span class="suggestion-meta">√ Bibliotek x 4</span>
+        </article>
+        <article class="suggestion-card">
+          <p class="suggestion-title">Snabbfråga</p>
+          <p class="suggestion-description">Beskriv frågan fritt, shix ger dig svar och föreslagna uppgifter att logga.</p>
+          <span class="suggestion-meta">√ Kontext: senaste 3 meddelanden</span>
+        </article>
+        <article class="suggestion-card">
+          <p class="suggestion-title">Skapa prompt</p>
+          <p class="suggestion-description">Bygg en egen prompt med variabler för team, tonläge och svarstid.</p>
+          <span class="suggestion-meta">√ GPT-verktyg</span>
+        </article>
+      </section>
+      <div class="chat-panel">
+        <div class="chat-log" id="chat-log" aria-live="polite" aria-label="Chattlogg">
+          <div class="chat-log__empty" data-chat-empty>
+            Här dyker dina konversationer med shix upp. Skicka ett meddelande så svarar assistenten direkt.
+          </div>
+        </div>
+      </div>
+      <div class="composer-shell" aria-label="Skicka ett meddelande">
+        <div class="composer-row">
+          <textarea class="chat-input" placeholder="Skriv ett meddelande eller fråga om en ticket, ett KB-ärende eller interna instruktioner..."></textarea>
+          <div class="composer-footer">
+            <div class="composer-tools" aria-label="Snabbverktyg">
+              <button class="composer-tool" type="button">📎 Bilaga</button>
+              <button class="composer-tool" type="button">🎙️ Röst</button>
+              <button class="composer-tool" type="button">🧠 Promptverktyg</button>
+            </div>
+            <button class="composer-send" type="button">Skicka</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      const body = document.body;
+      const themeToggle = document.querySelector('[data-theme-toggle]');
+      const collapseToggle = document.querySelector('[data-collapse-toggle]');
+      const navItems = Array.from(document.querySelectorAll('[data-route]'));
+  
+      const storedTheme = localStorage.getItem('shix-theme');
+      const storedCollapsed = localStorage.getItem('shix-sidenav-collapsed');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  
+      const setTheme = (theme) => {
+        body.setAttribute('data-theme', theme);
+        if (themeToggle) {
+          themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Växla till ljust läge' : 'Växla till mörkt läge');
+        }
+      };
+  
+      const setCollapsed = (collapsed) => {
+        body.setAttribute('data-sidenav-collapsed', collapsed ? 'true' : 'false');
+        if (collapseToggle) {
+          collapseToggle.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+        }
+      };
+  
+      setTheme(storedTheme || (prefersDark ? 'dark' : 'light'));
+      setCollapsed(storedCollapsed === 'true');
+  
+      if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+          const nextTheme = body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          setTheme(nextTheme);
+          localStorage.setItem('shix-theme', nextTheme);
+        });
+      }
+  
+      if (collapseToggle) {
+        collapseToggle.addEventListener('click', () => {
+          const collapsed = body.getAttribute('data-sidenav-collapsed') === 'true';
+          setCollapsed(!collapsed);
+          localStorage.setItem('shix-sidenav-collapsed', String(!collapsed));
+        });
+      }
+  
+      navItems.forEach((item) => {
+        item.addEventListener('click', () => {
+          navItems.forEach((button) => {
+            button.classList.remove('active');
+            button.setAttribute('aria-current', 'false');
+          });
+          item.classList.add('active');
+          item.setAttribute('aria-current', 'page');
+        });
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      const chatLog = document.getElementById('chat-log');
+      const composer = document.querySelector('.chat-input');
+      const sendBtn = document.querySelector('.composer-send');
+      const authGate = document.getElementById('auth-gate');
+      const authForm = document.getElementById('auth-form');
+      const emailInput = document.getElementById('auth-email');
+      const passwordInput = document.getElementById('auth-password');
+      const authStateText = document.getElementById('auth-state-text');
+      const authError = document.getElementById('auth-error');
+      const loginButton = authForm.querySelector('[data-login-btn]');
+      const logoutBtn = document.getElementById('logout-btn');
+
+      if (!chatLog || !composer || !sendBtn || !authGate || !authForm) return;
+
+      const HISTORY_LIMIT = 12;
+      const chatHistory = [];
+      const defaultSendLabel = sendBtn.textContent;
+      const defaultComposerPlaceholder = composer.placeholder;
+      const loginButtonLabel = loginButton ? loginButton.textContent : 'Logga in';
+      let isSending = false;
+      let isAuthenticated = false;
+      const AUTH_CHECK_URL = '/auth/me';
+      const LOGIN_URL = '/auth/session';
+      const LOGOUT_URL = '/auth/logout';
+      const CHAT_URL = '/api/chat';
+      const AUTH_MESSAGES = {
+        checking: 'Verifierar om du är inloggad…',
+        unauthenticated: 'Logga in med ditt shix-konto för att komma igång.',
+        authenticated: 'Du är inloggad.',
+        authenticating: 'Loggar in…',
+        error: 'Inloggningen lyckades inte.',
+      };
+
+      function clearEmptyState() {
+        const placeholder = chatLog.querySelector('[data-chat-empty]');
+        if (placeholder && placeholder.parentNode) {
+          placeholder.parentNode.removeChild(placeholder);
+        }
+      }
+
+      function appendMessage(role, text, options = {}) {
+        if (!text) return null;
+        clearEmptyState();
+        const item = document.createElement('div');
+        item.className = `chat-message ${role}`;
+        if (options.loading) item.classList.add('loading');
+        if (options.error) item.classList.add('error');
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        item.appendChild(paragraph);
+        chatLog.appendChild(item);
+        chatLog.scrollTop = chatLog.scrollHeight;
+        return item;
+      }
+
+      function pushHistory(role, content) {
+        if (!content) return;
+        chatHistory.push({ role, content });
+        if (chatHistory.length > HISTORY_LIMIT) {
+          chatHistory.splice(0, chatHistory.length - HISTORY_LIMIT);
+        }
+      }
+
+      function historySnapshot() {
+        return chatHistory.slice(-HISTORY_LIMIT).map((entry) => ({
+          role: entry.role,
+          content: entry.content,
+        }));
+      }
+
+      function assistantTextFromResponse(resp) {
+        if (!resp || typeof resp !== 'object') return '';
+        if (resp.type === 'text') return resp.text || '';
+        if (resp.type === 'chat_answer') return resp.answer_text || resp.answer || '';
+        if (resp.type === 'answer_with_evidence') {
+          return resp.data?.answer || resp.data?.user_message || '';
+        }
+        if (resp.type === 'error') {
+          return resp.data?.user_message || resp.data?.error_message || '';
+        }
+        return resp.answer_text || resp.answer || resp.text || '';
+      }
+
+      function disableComposer() {
+        composer.disabled = true;
+        composer.value = '';
+        composer.style.height = 'auto';
+        composer.placeholder = 'Logga in för att chatta…';
+        sendBtn.disabled = true;
+        sendBtn.textContent = defaultSendLabel;
+      }
+
+      function enableComposer() {
+        composer.disabled = false;
+        composer.placeholder = defaultComposerPlaceholder;
+        sendBtn.disabled = false;
+        sendBtn.textContent = defaultSendLabel;
+      }
+
+      function setAuthState(state, detail) {
+        const message = detail || AUTH_MESSAGES[state] || '';
+        authStateText.textContent = message;
+        authGate.hidden = state === 'authenticated';
+        const allowSubmit = state === 'unauthenticated' || state === 'error';
+        if (loginButton) {
+          loginButton.disabled = !allowSubmit;
+          loginButton.textContent = state === 'authenticating' ? 'Loggar in…' : loginButtonLabel;
+          if (state === 'authenticating') {
+            loginButton.setAttribute('aria-busy', 'true');
+          } else {
+            loginButton.removeAttribute('aria-busy');
+          }
+        }
+        if (state === 'error' && detail) {
+          authError.textContent = detail;
+          authError.style.display = 'block';
+        } else {
+          authError.textContent = '';
+          authError.style.display = 'none';
+        }
+        if (state === 'authenticated') {
+          isAuthenticated = true;
+          enableComposer();
+          logoutBtn?.removeAttribute('hidden');
+          if (emailInput) emailInput.value = '';
+          if (passwordInput) passwordInput.value = '';
+        } else {
+          isAuthenticated = false;
+          disableComposer();
+          logoutBtn?.setAttribute('hidden', '');
+        }
+      }
+
+      async function verifyAuthStatus() {
+        setAuthState('checking');
+        try {
+          const res = await fetch(AUTH_CHECK_URL, {
+            method: 'GET',
+            credentials: 'same-origin',
+          });
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('Din session behöver förnyas.');
+          }
+          if (!res.ok) {
+            throw new Error('Kunde inte bekräfta din session just nu.');
+          }
+          setAuthState('authenticated');
+        } catch (err) {
+          setAuthState('unauthenticated', err?.message || 'Din session behöver förnyas.');
+        }
+      }
+
+      async function handleLogin(event) {
+        event.preventDefault();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        if (!email || !password) {
+          setAuthState('error', 'Fyll i e-post och lösenord.');
+          return;
+        }
+        setAuthState('authenticating');
+        try {
+          const res = await fetch(LOGIN_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email, password }),
+          });
+          if (!res.ok) {
+            const payload = await res.json().catch(() => ({}));
+            throw new Error(payload.detail || 'Felaktiga uppgifter.');
+          }
+          await res.json();
+          setAuthState('authenticated');
+        } catch (err) {
+          setAuthState('error', err?.message || 'Kunde inte logga in.');
+        }
+      }
+
+      async function handleLogout() {
+        setAuthState('checking', 'Loggar ut…');
+        try {
+          const res = await fetch(LOGOUT_URL, {
+            method: 'POST',
+            credentials: 'same-origin',
+          });
+          if (!res.ok) {
+            throw new Error('Kunde inte logga ut just nu.');
+          }
+          setAuthState('unauthenticated', 'Du är utloggad.');
+        } catch (err) {
+          setAuthState('error', err?.message || 'Kunde inte logga ut.');
+        }
+      }
+
+      function setSending(value) {
+        isSending = value;
+        sendBtn.disabled = value || !isAuthenticated;
+        sendBtn.textContent = value ? 'Skickar…' : defaultSendLabel;
+      }
+
+      async function sendMessage() {
+        if (isSending || !isAuthenticated) {
+          if (!isAuthenticated) setAuthState('unauthenticated');
+          return;
+        }
+        const text = composer.value.trim();
+        if (!text) {
+          composer.focus();
+          return;
+        }
+        pushHistory('user', text);
+        appendMessage('user', text);
+        composer.value = '';
+        composer.style.height = 'auto';
+        const loadingEl = appendMessage('assistant', 'shix svarar …', { loading: true });
+        setSending(true);
+        try {
+          const response = await fetch(CHAT_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              message: text,
+              history: historySnapshot(),
+            }),
+          });
+          loadingEl?.remove();
+          if (response.status === 401) {
+            setAuthState('unauthenticated', 'Sessionen har gått ut. Logga in igen.');
+            appendMessage('assistant', 'Sessionen har gått ut. Logga in igen för att fortsätta.', {
+              error: true,
+            });
+            return;
+          }
+          if (!response.ok) {
+            const errorBody = await response.json().catch(() => ({}));
+            const errorText =
+              errorBody?.data?.user_message ||
+              errorBody?.detail ||
+              'Servern svarade med ett fel (' + response.status + ').';
+            appendMessage('assistant', errorText, { error: true });
+            return;
+          }
+          const data = await response.json();
+          const assistantText =
+            assistantTextFromResponse(data) || 'shix svarade, men kunde inte tolka svaret.';
+          appendMessage('assistant', assistantText);
+          pushHistory('assistant', assistantText);
+        } catch (err) {
+          loadingEl?.remove();
+          appendMessage(
+            'assistant',
+            'Nätverksfel uppstod. Kontrollera din anslutning och försök igen.',
+            { error: true },
+          );
+        } finally {
+          setSending(false);
+          composer.focus();
+        }
+      }
+
+      composer.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          sendMessage();
+        }
+      });
+
+      composer.addEventListener('input', () => {
+        composer.style.height = 'auto';
+        composer.style.height = Math.min(composer.scrollHeight, 180) + 'px';
+      });
+
+      authForm.addEventListener('submit', handleLogin);
+      logoutBtn?.addEventListener('click', (event) => {
+        event.preventDefault();
+        handleLogout();
+      });
+
+      disableComposer();
+      verifyAuthStatus();
+      sendBtn.addEventListener('click', sendMessage);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evin</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <script src="https://static.freshdev.io/fdk/2.0/assets/fresh_client.js"></script>
+  <style>
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --panel:   #1c2128;
+      --border:  rgba(255,255,255,0.08);
+      --muted:   #8b949e;
+      --text:    #e6edf3;
+      --primary: #58a6ff;
+      --accent:  rgba(88,166,255,0.12);
+      --danger:  #f85149;
+      --ok:      #3fb950;
+      --warn:    #d29922;
+      --radius:  10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand img { height: 22px; flex-shrink: 0; }
+    .brand-name { font-weight: 700; font-size: 13px; letter-spacing: 0.4px; }
+    .ticket-meta {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 160px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+    .status-label { font-size: 11px; color: var(--muted); }
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.08); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── AI Analysis Panel ── */
+    .ai-panel {
+      margin: 8px 10px 0;
+      border: 1px solid rgba(88,166,255,0.20);
+      border-radius: var(--radius);
+      background: rgba(88,166,255,0.05);
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+    .ai-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .ai-panel-title { font-size: 11px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; text-transform: uppercase; }
+    .ai-panel-loading { font-size: 11px; color: var(--muted); font-style: italic; }
+    .ai-cache-badge {
+      font-size: 10px; padding: 1px 6px; border-radius: 6px;
+      background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.30); color: var(--ok);
+    }
+    .ai-section { margin-top: 6px; }
+    .ai-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 2px; }
+    .ai-value { font-size: 12px; color: var(--text); line-height: 1.4; }
+    .ai-meta-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+    .ai-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; border: 1px solid transparent;
+    }
+    .badge-low      { background: rgba(63,185,80,0.15);  border-color: rgba(63,185,80,0.35);  color: var(--ok); }
+    .badge-medium   { background: rgba(210,153,34,0.15); border-color: rgba(210,153,34,0.35); color: var(--warn); }
+    .badge-high     { background: rgba(251,146,60,0.15); border-color: rgba(251,146,60,0.35); color: #fb923c; }
+    .badge-critical { background: rgba(248,81,73,0.15);  border-color: rgba(248,81,73,0.35);  color: var(--danger); }
+    .ai-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+    .ai-tag { background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-size: 11px; color: var(--muted); }
+    .ai-reply-box {
+      background: rgba(0,0,0,0.20); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: pre-wrap;
+      word-wrap: break-word; color: var(--text); max-height: 120px; overflow-y: auto; margin-top: 4px;
+    }
+    .ai-copy-btn { font-size: 11px; padding: 3px 9px; margin-top: 5px; }
+    .ai-error { font-size: 11px; color: var(--danger); margin-top: 4px; }
+
+    /* ── Chat ── */
+    .chat-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-wrap::-webkit-scrollbar { width: 4px; }
+    .chat-wrap::-webkit-scrollbar-track { background: transparent; }
+    .chat-wrap::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+    .msg { display: flex; }
+    .msg.user { justify-content: flex-end; }
+    .bubble {
+      max-width: 88%;
+      padding: 8px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 13px;
+    }
+    .msg.user .bubble {
+      background: var(--accent);
+      border-color: rgba(88,166,255,0.25);
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant .bubble {
+      background: var(--panel);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.loading .bubble { color: var(--muted); font-style: italic; }
+    .bubble p { margin: 0 0 5px 0; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble a { color: var(--primary); text-decoration: none; }
+    .bubble a:hover { text-decoration: underline; }
+    .linkrow { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.08); }
+    .kb { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .kb-title { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .kb-item { margin: 5px 0; padding: 5px 8px; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; background: rgba(0,0,0,0.12); }
+    .kb-item .t { font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+    .kb-item .s { font-size: 11px; color: rgba(230,237,243,0.80); }
+
+    /* ── Input area ── */
+    .input-area {
+      padding: 8px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .input-row { display: flex; gap: 6px; }
+    .input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+      resize: none;
+      height: 36px;
+      max-height: 120px;
+      overflow-y: hidden;
+      font-family: inherit;
+    }
+    .input:focus { border-color: rgba(88,166,255,0.40); }
+    .input::placeholder { color: rgba(139,148,158,0.70); }
+    .btn-send {
+      border: 1px solid rgba(88,166,255,0.30);
+      background: rgba(88,166,255,0.12);
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-send:hover { background: rgba(88,166,255,0.20); }
+    .btn-send:disabled { opacity: 0.40; cursor: not-allowed; }
+    .error-bar {
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--danger);
+      min-height: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="brand">
+    <img src="../assets/logo.png" alt="Evin">
+    <div>
+      <div class="brand-name">Evin</div>
+      <div id="ticketMeta" class="ticket-meta">Initierar…</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="status-dot" id="statusDot"></span>
+    <span class="status-label" id="statusLabel">Startar</span>
+    <button class="btn" id="btnClear" type="button">Rensa</button>
+  </div>
+</div>
+
+<!-- AI Analysis Panel -->
+<div class="ai-panel" id="aiPanel" style="display:none">
+  <div class="ai-panel-header">
+    <div style="display:flex;align-items:center;gap:6px">
+      <span class="ai-panel-title">AI-analys</span>
+      <span class="ai-cache-badge" id="aiCacheBadge" style="display:none">cache</span>
+    </div>
+    <span class="ai-panel-loading" id="aiPanelLoading"></span>
+  </div>
+  <div class="ai-error" id="aiError" style="display:none"></div>
+  <div class="ai-section" id="aiSummarySection" style="display:none">
+    <div class="ai-label">Sammanfattning</div>
+    <div class="ai-value" id="aiSummary"></div>
+  </div>
+  <div class="ai-meta-row" id="aiMetaRow" style="display:none">
+    <div><div class="ai-label">Kategori</div><div class="ai-value" id="aiCategory"></div></div>
+    <div><div class="ai-label">Prioritet</div><div id="aiUrgency"></div></div>
+  </div>
+  <div class="ai-section" id="aiTagsSection" style="display:none">
+    <div class="ai-label">Taggar</div>
+    <div class="ai-tags" id="aiTags"></div>
+  </div>
+  <div class="ai-section" id="aiReplySection" style="display:none">
+    <div class="ai-label">Föreslaget svar</div>
+    <div class="ai-reply-box" id="aiReply"></div>
+    <button class="btn ai-copy-btn" id="btnCopyReply" type="button">Kopiera svar</button>
+  </div>
+</div>
+
+<!-- Chat -->
+<div class="chat-wrap" id="chat" aria-live="polite"></div>
+
+<!-- Input -->
+<div class="input-area">
+  <div class="input-row">
+    <textarea id="input" class="input" placeholder="Skriv ett meddelande…" autocomplete="off" rows="1"></textarea>
+    <button class="btn-send" id="btnSend" type="button">Skicka</button>
+  </div>
+  <div class="error-bar" id="errorBar"></div>
+</div>
+
+<script>
+if (!window.client) {
+ 
+  const isLocal =
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1"
+
+  if (!isLocal) {
+    throw new Error("MOCK BLOCKED: not allowed outside local dev")
+  }
+
+  console.log("MOCK ACTIVE")
+
+  window.client = {
+    request: {
+      invoke: async (options) => {
+        const res = await fetch("https://liv.livosys.se/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "test from local dev"
+          })
+        })
+
+        const data = await res.json()
+
+        return {
+          response: JSON.stringify(data)
+        }
+      }
+    }
+  }
+}
+</script>
+
+<script src="../scripts/api.js"></script>
+<script src="../scripts/app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── Session state (in-memory only, never persisted) ──────────────────────
+  var STATE = {
+    client:         null,
+    ticket:         null,
+    iparams:        null,
+    conversationId: null,
+    messages:       []          // session-only chat history
+  };
+
+  // ── DOM refs ─────────────────────────────────────────────────────────────
+  var UI = {
+    statusDot:   document.getElementById('statusDot'),
+    statusLabel: document.getElementById('statusLabel'),
+    ticketMeta:  document.getElementById('ticketMeta'),
+    chat:        document.getElementById('chat'),
+    input:       document.getElementById('input'),
+    btnSend:     document.getElementById('btnSend'),
+    btnClear:    document.getElementById('btnClear'),
+    errorBar:    document.getElementById('errorBar'),
+  };
+
+  var AI = {
+    panel:          document.getElementById('aiPanel'),
+    loading:        document.getElementById('aiPanelLoading'),
+    cacheBadge:     document.getElementById('aiCacheBadge'),
+    error:          document.getElementById('aiError'),
+    summarySection: document.getElementById('aiSummarySection'),
+    summary:        document.getElementById('aiSummary'),
+    metaRow:        document.getElementById('aiMetaRow'),
+    category:       document.getElementById('aiCategory'),
+    urgency:        document.getElementById('aiUrgency'),
+    tagsSection:    document.getElementById('aiTagsSection'),
+    tags:           document.getElementById('aiTags'),
+    replySection:   document.getElementById('aiReplySection'),
+    reply:          document.getElementById('aiReply'),
+    copyBtn:        document.getElementById('btnCopyReply'),
+  };
+
+  // ── Status helpers ────────────────────────────────────────────────────────
+  function setStatus(text, state) {
+    UI.statusLabel.textContent = text;
+    var colors = { ok: '#3fb950', busy: '#d29922', err: '#f85149', idle: '#8b949e' };
+    UI.statusDot.style.background = colors[state] || colors.idle;
+  }
+
+  function setError(msg) {
+    UI.errorBar.textContent = msg || '';
+  }
+
+  // ── Rendering ─────────────────────────────────────────────────────────────
+  function renderParagraphs(container, text) {
+    var blocks = String(text || '').split(/\n{2,}/);
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i].trim();
+      if (!b) continue;
+      var p = document.createElement('p');
+      p.textContent = b;
+      container.appendChild(p);
+    }
+    if (!container.childNodes.length) {
+      var p0 = document.createElement('p');
+      p0.textContent = '';
+      container.appendChild(p0);
+    }
+  }
+
+  function extractKbItems(data) {
+    if (!data || !data.metadata || !(data.metadata.kb_hits > 0)) return [];
+    var src = Array.isArray(data.sources) ? data.sources : [];
+    var out = [];
+    for (var i = 0; i < src.length; i++) {
+      var s = src[i] || {};
+      var title   = s.title || s.name || (s.metadata && s.metadata.title) || 'KB-artikel';
+      var snippet = s.snippet || s.excerpt || s.text || s.content || '';
+      var url     = s.url || s.link || s.source_url || (s.metadata && (s.metadata.url || s.metadata.link)) || null;
+      var t = String(snippet || '').trim();
+      out.push({ title: String(title), snippet: t.length > 180 ? t.slice(0, 177) + '…' : t, url: url ? String(url) : null });
+    }
+    return out.slice(0, 5);
+  }
+
+  function stripLink(answer, url) {
+    var out = String(answer || '');
+    if (url) out = out.replace(url, '');
+    out = out.replace(/^\s*Öppna ärendet här:\s*$/gmi, '').replace(/\n{3,}/g, '\n\n');
+    return out.trim();
+  }
+
+  function renderMsg(role, text, linkUrl, kbItems) {
+    var el = document.createElement('div');
+    el.className = 'msg ' + role;
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    renderParagraphs(bubble, String(text || ''));
+    if (linkUrl) {
+      var row = document.createElement('div');
+      row.className = 'linkrow';
+      var a = document.createElement('a');
+      a.href = linkUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'Öppna ärendet';
+      row.appendChild(a);
+      bubble.appendChild(row);
+    }
+    if (kbItems && kbItems.length) {
+      var kb = document.createElement('div');
+      kb.className = 'kb';
+      var h = document.createElement('div');
+      h.className = 'kb-title'; h.textContent = 'Källor';
+      kb.appendChild(h);
+      for (var i = 0; i < kbItems.length; i++) {
+        var it = kbItems[i];
+        var item = document.createElement('div');
+        item.className = 'kb-item';
+        var t = document.createElement(it.url ? 'a' : 'div');
+        t.className = 't'; t.textContent = it.title;
+        if (it.url) { t.href = it.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
+        item.appendChild(t);
+        if (it.snippet) {
+          var s = document.createElement('div');
+          s.className = 's'; s.textContent = it.snippet;
+          item.appendChild(s);
+        }
+        kb.appendChild(item);
+      }
+      bubble.appendChild(kb);
+    }
+    el.appendChild(bubble);
+    UI.chat.appendChild(el);
+    UI.chat.scrollTop = UI.chat.scrollHeight;
+    return el;
+  }
+
+  function removeEl(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+
+  function resetChat() {
+    STATE.messages = [];
+    STATE.conversationId = null;
+    UI.chat.innerHTML = '';
+    setError('');
+    renderMsg('assistant', 'Hej! Skriv en fråga så hjälper jag till.');
+  }
+
+  // ── Send ──────────────────────────────────────────────────────────────────
+  function setBusy(on) {
+    UI.btnSend.disabled = on;
+    UI.input.disabled   = on;
+    setStatus(on ? 'Tänker…' : 'Redo', on ? 'busy' : 'ok');
+  }
+
+  function send() {
+    var text = (UI.input.value || '').trim();
+    if (!text || UI.btnSend.disabled) return;
+    UI.input.value = '';
+    autoResize();
+    setError('');
+
+    // Push to session memory before sending
+    STATE.messages.push({ role: 'user', content: text });
+    renderMsg('user', text);
+
+    var loader = renderMsg('loading', 'Tänker…');
+    setBusy(true);
+
+    if (typeof window.sendMessage !== 'function') {
+      removeEl(loader);
+      setError('Chat client saknas.');
+      setStatus('Fel', 'err');
+      renderMsg('assistant', 'Chat client saknas.');
+      setBusy(false);
+      return;
+    }
+
+    var promise;
+    try {
+      promise = window.sendMessage(text);
+    } catch (err) {
+      removeEl(loader);
+      setError('Kunde inte nå servern.');
+      setStatus('Fel', 'err');
+      renderMsg('assistant', 'Kunde inte nå servern.');
+      setBusy(false);
+      UI.input.focus();
+      return;
+    }
+
+    Promise.resolve(promise).catch(function () {
+      // sendMessage already rendered an error; avoid unhandled rejection.
+    }).then(function () {
+      // Response rendered by sendMessage.
+    }).finally(function () {
+      removeEl(loader);
+      setBusy(false);
+      UI.input.focus();
+    });
+  }
+
+  // ── Textarea auto-resize ──────────────────────────────────────────────────
+  function autoResize() {
+    UI.input.style.height = 'auto';
+    UI.input.style.height = Math.min(UI.input.scrollHeight, 120) + 'px';
+    UI.input.style.overflowY = UI.input.scrollHeight > 120 ? 'auto' : 'hidden';
+  }
+
+  // ── AI Analysis ───────────────────────────────────────────────────────────
+  function aiReset() {
+    AI.error.style.display          = 'none';
+    AI.cacheBadge.style.display     = 'none';
+    AI.summarySection.style.display = 'none';
+    AI.metaRow.style.display        = 'none';
+    AI.tagsSection.style.display    = 'none';
+    AI.replySection.style.display   = 'none';
+  }
+
+  function renderAiAnalysis(data) {
+    var d = (data && typeof data === 'object') ? data : {};
+    aiReset();
+    AI.loading.textContent = '';
+
+    AI.summary.textContent = (typeof d.summary === 'string' && d.summary) ? d.summary : 'Ingen sammanfattning tillgänglig.';
+    AI.summarySection.style.display = 'block';
+
+    var cat     = typeof d.category === 'string' ? d.category : '';
+    var urgency = typeof d.urgency  === 'string' ? d.urgency  : '';
+    if (cat || urgency) {
+      AI.category.textContent = cat;
+      AI.urgency.innerHTML = '';
+      if (urgency) {
+        var badge = document.createElement('span');
+        var map = { low: 'badge-low', medium: 'badge-medium', high: 'badge-high', critical: 'badge-critical' };
+        var labels = { low: 'Låg', medium: 'Medium', high: 'Hög', critical: 'Kritisk' };
+        badge.className = 'ai-badge ' + (map[urgency] || 'badge-medium');
+        badge.textContent = labels[urgency] || urgency;
+        AI.urgency.appendChild(badge);
+      }
+      AI.metaRow.style.display = 'flex';
+    }
+
+    var tags = Array.isArray(d.tags) ? d.tags : [];
+    if (tags.length) {
+      AI.tags.innerHTML = '';
+      tags.forEach(function (tag) {
+        if (!tag) return;
+        var el = document.createElement('span');
+        el.className = 'ai-tag'; el.textContent = String(tag);
+        AI.tags.appendChild(el);
+      });
+      AI.tagsSection.style.display = 'block';
+    }
+
+    if (typeof d.reply === 'string' && d.reply.trim()) {
+      AI.reply.textContent = d.reply.trim();
+      AI.replySection.style.display = 'block';
+    }
+  }
+
+  function runAiAnalysis() {
+    if (!STATE.client) return;
+    var ticket  = STATE.ticket || {};
+    var tid     = ticket.id ? Number(ticket.id) : 0;
+    var subject = typeof ticket.subject          === 'string' ? ticket.subject.trim()          : '';
+    var desc    = typeof ticket.description_text === 'string' ? ticket.description_text.trim() : '';
+    if (!tid && !subject && !desc) return;
+
+    AI.panel.style.display = 'block';
+    aiReset();
+    AI.loading.textContent = 'Analyserar…';
+
+    ShixAPI.analyzeTicket(STATE.client, {
+      ticket_id:   tid     || undefined,
+      subject:     subject || undefined,
+      description: desc    || undefined
+    }).then(function (result) {
+      if (!result.ok) {
+        AI.loading.textContent = '';
+        AI.error.textContent = result.error || 'AI-analys misslyckades.';
+        AI.error.style.display = 'block';
+        if (result.data) renderAiAnalysis(result.data);
+        return;
+      }
+      if (result.cached) AI.cacheBadge.style.display = 'inline';
+      renderAiAnalysis(result.data);
+    }).catch(function () {
+      AI.loading.textContent = '';
+      AI.error.textContent = 'AI-analys kunde inte slutföras.';
+      AI.error.style.display = 'block';
+    });
+  }
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+  function wireEvents() {
+    UI.btnSend.addEventListener('click', send);
+    UI.btnClear.addEventListener('click', resetChat);
+    UI.input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    UI.input.addEventListener('input', autoResize);
+    AI.copyBtn.addEventListener('click', function () {
+      var text = AI.reply.textContent || '';
+      if (!text) return;
+      (navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(text)
+        : Promise.reject()
+      ).catch(function () {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
+      }).then(function () {
+        AI.copyBtn.textContent = 'Kopierat!';
+        setTimeout(function () { AI.copyBtn.textContent = 'Kopiera svar'; }, 2000);
+      });
+    });
+  }
+
+  function boot() {
+    wireEvents();
+    resetChat();
+    setStatus('Initierar…', 'busy');
+
+    var sdkAvailable = window.app && typeof window.app.initialized === 'function';
+    if (!sdkAvailable) {
+      STATE.ticket = { id: 0, subject: 'Local preview', description_text: null };
+      UI.ticketMeta.textContent = 'Local preview';
+      setStatus('Redo (lokal)', 'ok');
+      return;
+    }
+
+    window.app.initialized().then(function (client) {
+      STATE.client = client;
+      window.client = client;
+      return client.iparams.get('backend_base_url', 'api_key', 'tenant_id', 'app_name').then(function (ip) {
+        STATE.iparams = ip || null;
+      }).catch(function () { STATE.iparams = null; });
+    }).then(function () {
+      if (!STATE.client || !STATE.client.data || !STATE.client.data.get) return;
+      return STATE.client.data.get('ticket').then(function (data) {
+        STATE.ticket = data && data.ticket ? data.ticket : null;
+        if (STATE.ticket && STATE.ticket.id) {
+          var subj = STATE.ticket.subject ? String(STATE.ticket.subject) : '';
+          UI.ticketMeta.textContent = '#' + STATE.ticket.id + (subj ? ' — ' + subj : '');
+        } else {
+          UI.ticketMeta.textContent = 'Inget ärende';
+        }
+      }).catch(function () { UI.ticketMeta.textContent = 'Ticket saknas'; });
+    }).then(function () {
+      setStatus('Redo', 'ok');
+      runAiAnalysis();
+      if (typeof window.sendMessage === 'function') {
+        window.sendMessage('test from freshservice');
+      }
+    }).catch(function () {
+      UI.ticketMeta.textContent = 'SDK fel';
+      setStatus('Fel', 'err');
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

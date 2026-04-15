@@ -1,0 +1,16 @@
+{
+  "name": "shix-freshservice-app",
+  "version": "1.0.0",
+  "description": "Shix Freshservice Marketplace app v1",
+  "scripts": {
+    "validate": "fdk validate",
+    "pack": "fdk pack",
+    "run": "fdk run"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "fdk": "https://cdn.freshdev.io/fdk/latest.tgz"
+  }
+}

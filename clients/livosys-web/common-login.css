@@ -1,0 +1,336 @@
+:root {
+  font-family: 'Inter', 'Satoshi', 'Segoe UI', system-ui, sans-serif;
+  color: #0f172a;
+  background-color: #e0e7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body.shix-login-body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(94, 234, 212, 0.45), transparent 45%) no-repeat,
+    radial-gradient(circle at 90% 0%, rgba(168, 185, 255, 0.35), transparent 38%) no-repeat,
+    linear-gradient(180deg, #fefefe 0%, #f3f6ff 60%, #dde6ff 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(1.5rem, 3vw, 3rem);
+}
+
+.shix-global-header {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: clamp(1rem, 2vw, 1.5rem) clamp(1.5rem, 3vw, 3rem) 0;
+}
+
+.shix-global-header__logo-wrapper {
+  width: min(320px, 60%);
+  display: flex;
+  justify-content: center;
+}
+
+.shix-global-header__logo {
+  width: auto;
+  max-width: 280px;
+  max-height: 72px;
+  height: auto;
+  display: block;
+}
+
+.shix-login-page {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.shix-login-grid {
+  width: min(1200px, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: clamp(1.75rem, 2vw, 3rem);
+}
+
+.shix-login-card {
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  padding: clamp(2rem, 3vw, 3rem);
+  box-shadow:
+    0 25px 60px rgba(15, 23, 42, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(32px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.shix-info-panel {
+  justify-content: center;
+}
+
+.shix-login-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.shix-login-brand__logo {
+  width: auto;
+  max-width: 220px;
+  max-height: 140px;
+  height: auto;
+  display: block;
+}
+
+.pane-badge {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  padding: 0.3rem 1rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: rgba(15, 23, 42, 0.7);
+}
+
+.pane-heading {
+  margin: 0;
+  font-size: clamp(2rem, 3vw, 2.4rem);
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.pane-copy {
+  margin: 0;
+  font-size: 1rem;
+  color: rgba(15, 23, 42, 0.7);
+  line-height: 1.6;
+}
+
+.pane-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.8rem;
+  width: 100%;
+}
+
+.pane-feature-card {
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.04);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #0f172a;
+  letter-spacing: 0.02em;
+}
+
+.shix-form-panel {
+  justify-content: stretch;
+}
+
+.shix-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.shix-form-header {
+  align-items: flex-start;
+}
+
+.shix-login-card__logo {
+  width: auto;
+  max-width: 180px;
+  max-height: 140px;
+  height: auto;
+  margin-bottom: 0.4rem;
+  display: block;
+}
+
+.pane-helper-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(15, 23, 42, 0.65);
+}
+
+.shix-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 2vw + 1rem, 2.2rem);
+  color: #0b1030;
+}
+
+.shix-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.shix-input-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+  color: rgba(15, 23, 42, 0.7);
+  letter-spacing: 0.04em;
+}
+
+.shix-input-label span {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4em;
+  color: rgba(15, 23, 42, 0.45);
+}
+
+.shix-input {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.8);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  color: #0f172a;
+  font-family: inherit;
+}
+
+.shix-input:focus-visible {
+  outline: none;
+  border-color: rgba(37, 99, 235, 0.8);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.shix-password-group {
+  position: relative;
+}
+
+.shix-password-toggle {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  font-size: 0.85rem;
+  color: rgba(15, 23, 42, 0.7);
+  cursor: pointer;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+}
+
+.shix-password-toggle:hover,
+.shix-password-toggle:focus-visible {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.shix-remember {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: rgba(15, 23, 42, 0.75);
+}
+
+.shix-remember input {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.shix-primary-button {
+  border: none;
+  border-radius: 16px;
+  padding: 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: linear-gradient(135deg, #22d3ee, #6366f1 70%);
+  box-shadow: 0 16px 40px rgba(37, 99, 235, 0.35);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.shix-primary-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 45px rgba(37, 99, 235, 0.45);
+}
+
+.shix-primary-button:disabled {
+  opacity: 0.72;
+  cursor: wait;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+}
+
+.shix-button-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(15, 23, 42, 0.2);
+  border-top-color: #0f172a;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+
+.shix-primary-button[data-loading='true'] .shix-button-spinner {
+  display: inline-block;
+}
+
+.shix-primary-button[data-loading='true'] .shix-btn-text {
+  opacity: 0.75;
+}
+
+.shix-error {
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.9rem;
+  color: #b91c1c;
+  text-align: left;
+}
+
+.shix-helper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+  font-size: 0.9rem;
+  color: rgba(15, 23, 42, 0.6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shix-helper-link {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.shix-helper-link:hover,
+.shix-helper-link:focus-visible {
+  text-decoration: underline;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .shix-login-card {
+    padding: 1.75rem;
+  }
+
+  .pane-feature-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}

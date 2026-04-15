@@ -1,0 +1,28 @@
+{
+  "backend_base_url": {
+    "display_name": "Backend Base URL",
+    "description": "URL till shix backend, t.ex. https://api.shix.livosys.se",
+    "type": "text",
+    "required": true
+  },
+  "api_key": {
+    "display_name": "API Key",
+    "description": "API-nyckel för autentisering mot shix backend",
+    "type": "text",
+    "required": true,
+    "secure": true
+  },
+  "tenant_id": {
+    "display_name": "Tenant ID",
+    "description": "Unikt tenant-ID för denna Freshservice-instans",
+    "type": "text",
+    "required": true
+  },
+  "app_name": {
+    "display_name": "App Name",
+    "description": "Applikationsnamn som skickas med varje request",
+    "type": "text",
+    "required": true,
+    "default_value": "freshservice"
+  }
+}
